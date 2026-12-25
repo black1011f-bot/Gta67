@@ -2,7 +2,6 @@
 """Apply reproducible Android settings to the SanAndreasUnity submodule."""
 from pathlib import Path
 import re
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "SanAndreasUnity"
@@ -28,13 +27,14 @@ replace_once(SETTINGS, r"^    Android: com\.SAUnity\.SAUnity$", "    Android: co
 replace_once(SETTINGS, r"^  AndroidMinSdkVersion: 19$", "  AndroidMinSdkVersion: 23", "minimum Android version")
 replace_once(SETTINGS, r"^  AndroidTargetArchitectures: 1$", "  AndroidTargetArchitectures: 2", "ARM64 architecture")
 
-# The original mobile cap is 25 FPS. Raise it to 60 and keep the mobile
-# physics tick moderate; this is a target configuration, not a performance guarantee.
+# The upstream mobile frame-rate cap is 25 FPS. Target 60 FPS and a moderate
+# 30 Hz physics rate; these are settings, not a guarantee of 60 FPS on-device.
 replace_once(GAME_MANAGER, r"m_defaultMaxFpsOnMobile = 25;", "m_defaultMaxFpsOnMobile = 60;", "mobile frame-rate cap")
 replace_once(GAME_MANAGER, r"m_defaultPhysicsUpdateRateOnMobile = 20;", "m_defaultPhysicsUpdateRateOnMobile = 30;", "mobile physics rate")
 
 assets = PROJECT / "Assets" / "Gta67"
-editor = assets / "Editor"
+editor = PROJECT / "Assets" / "Editor"
+assets.mkdir(parents=True, exist_ok=True)
 editor.mkdir(parents=True, exist_ok=True)
 
 runtime_source = r'''using UnityEngine;
@@ -52,8 +52,6 @@ namespace Gta67.Mobile
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
-
-            // Start with the project's lightest quality preset on mobile.
             QualitySettings.SetQualityLevel(0, true);
         }
     }
@@ -75,53 +73,62 @@ namespace Gta67.Editor
         [MenuItem("Gta67/Build Android APK")]
         public static void Build()
         {
-            EditorUserBuildSettings.SwitchActiveBuildTarget(
-                BuildTargetGroup.Android, BuildTarget.Android);
-
-            PlayerSettings.companyName = "Gta67";
-            PlayerSettings.productName = "Gta67";
-            PlayerSettings.SetApplicationIdentifier(
-                BuildTargetGroup.Android, "com.gta67.mobile");
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
-            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
-            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.SetScriptingBackend(
-                BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
-            EditorUserBuildSettings.buildAppBundle = false;
-
-            var scenes = EditorBuildSettings.scenes
-                .Where(scene => scene.enabled)
-                .Select(scene => scene.path)
-                .ToArray();
-
-            if (scenes.Length == 0)
-                throw new InvalidOperationException(
-                    "No enabled scenes in EditorBuildSettings.");
-
-            var output = Path.GetFullPath(
-                Path.Combine(Application.dataPath, "../Build/Gta67-Android.apk"));
-            Directory.CreateDirectory(Path.GetDirectoryName(output));
-
-            var options = new BuildPlayerOptions
+            try
             {
-                scenes = scenes,
-                locationPathName = output,
-                target = BuildTarget.Android,
-                options = BuildOptions.None
-            };
+                EditorUserBuildSettings.SwitchActiveBuildTarget(
+                    BuildTargetGroup.Android, BuildTarget.Android);
 
-            BuildReport report = BuildPipeline.BuildPlayer(options);
-            if (report.summary.result != BuildResult.Succeeded)
-                throw new InvalidOperationException(
-                    "Android build failed: " + report.summary.result +
-                    " (" + report.summary.totalErrors + " errors).");
+                PlayerSettings.companyName = "Gta67";
+                PlayerSettings.productName = "Gta67";
+                PlayerSettings.SetApplicationIdentifier(
+                    BuildTargetGroup.Android, "com.gta67.mobile");
+                PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+                PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+                PlayerSettings.SetScriptingBackend(
+                    BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+                EditorUserBuildSettings.buildAppBundle = false;
 
-            Debug.Log("Gta67 APK created: " + output);
+                var scenes = EditorBuildSettings.scenes
+                    .Where(scene => scene.enabled)
+                    .Select(scene => scene.path)
+                    .ToArray();
+
+                if (scenes.Length == 0)
+                    throw new InvalidOperationException(
+                        "No enabled scenes in EditorBuildSettings.");
+
+                var output = Path.GetFullPath(
+                    Path.Combine(Application.dataPath, "../Build/Gta67-Android.apk"));
+                Directory.CreateDirectory(Path.GetDirectoryName(output));
+
+                var options = new BuildPlayerOptions
+                {
+                    scenes = scenes,
+                    locationPathName = output,
+                    target = BuildTarget.Android,
+                    options = BuildOptions.None
+                };
+
+                BuildReport report = BuildPipeline.BuildPlayer(options);
+                if (report.summary.result != BuildResult.Succeeded)
+                    throw new InvalidOperationException(
+                        "Android build failed: " + report.summary.result +
+                        " (" + report.summary.totalErrors + " errors).");
+
+                Debug.Log("Gta67 APK created: " + output);
+                EditorApplication.Exit(0);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorApplication.Exit(1);
+            }
         }
     }
 }
 '''
-(editor / "AndroidBuilder.cs").write_text(builder_source, encoding="utf-8")
+(editor / "Gta67AndroidBuilder.cs").write_text(builder_source, encoding="utf-8")
 
 print("Android preparation completed.")
 print("Package: com.gta67.mobile")
