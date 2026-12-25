@@ -1,0 +1,61 @@
+name: Build Gta67 Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Unity Android ARM64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project and upstream submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          lfs: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Apply Gta67 mobile configuration
+        run: python ci/prepare_android.py
+
+      - name: Build APK with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: \${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: SanAndreasUnity
+          unityVersion: 2020.3.26f1
+          targetPlatform: Android
+          buildMethod: Gta67.Editor.AndroidBuilder.Build
+
+      - name: Keep APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gta67-Android-APK
+          path: SanAndreasUnity/Build/Gta67-Android.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish APK in GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v0.1.0
+          name: Gta67 Android v0.1.0
+          prerelease: true
+          target_commitish: main
+          files: SanAndreasUnity/Build/Gta67-Android.apk
+          fail_on_unmatched_files: true
+          body: |
+            First Gta67 Android ARM64 test build.
+            - Landscape orientation
+            - Mobile touch controls inherited from SanAndreasUnity
+            - 60 FPS target cap
+            - IL2CPP / ARM64
+            This build requires legally obtained GTA: San Andreas game data.
