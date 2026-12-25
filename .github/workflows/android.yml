@@ -31,7 +31,9 @@ jobs:
           python-version: "3.12"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
 
       - name: Validate preparation script syntax
         run: python -m py_compile ci/prepare_gta67.py
