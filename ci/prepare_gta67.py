@@ -141,11 +141,11 @@ def patch_upstream() -> None:
                  "int style = 1;     // 0 Neon, 1 Minimal, 2 Outline: monochrome glass is the default")
     replace_once(touch_header, "int lookSens = 8;", "int lookSens = 7;")
 
+    touch_settings = GAME / "src/ui/touch_settings.cpp"
     replace_once(touch_settings,
         's = cameraDrag.spec("touch.look_sens", "Camera sensitivity",\n                            "How far the camera turns when you drag.",\n                            settings::Type::Integer, 8);',
         's = cameraDrag.spec("touch.look_sens", "Camera sensitivity",\n                            "How far the camera turns when you drag.",\n                            settings::Type::Integer, 7);')
 
-    touch_settings = GAME / "src/ui/touch_settings.cpp"
     replace_once(touch_settings,
         'settings::Type::Integer, 100);\n        s.min = 20;\n        s.max = 100;\n        s.format = "%d %%";\n        addBound(s, [] { return touch::settings().topOpacity;',
         'settings::Type::Integer, 75);\n        s.min = 20;\n        s.max = 100;\n        s.format = "%d %%";\n        addBound(s, [] { return touch::settings().topOpacity;')
