@@ -1,6 +1,6 @@
-# BOUNTY RP — Android project
+# Gta67 — Android project
 
-Это проект мобильной адаптации SanAndreasUnity для BOUNTY RP.
+Это проект мобильной адаптации SanAndreasUnity для Gta67.
 
 ## Исходная основа
 
@@ -24,13 +24,13 @@ git clone --recurse-submodules https://github.com/black1011f-bot/Gta67.git
 
 ## Android build
 
-В GitHub Actions запустить workflow **Build BOUNTY RP APK**. Для сборки требуется Unity Personal/Pro license, сохранённая в GitHub Actions Secret с именем `UNITY_LICENSE`. После успешной сборки APK появится в Artifacts и в GitHub Release.
+В GitHub Actions запустить workflow **Build Gta67 Android APK**. Для сборки требуется Unity Personal/Pro license. В настройках репозитория открой **Settings → Secrets and variables → Actions** и добавь секреты `UNITY_LICENSE`, `UNITY_EMAIL` и `UNITY_PASSWORD` (данные аккаунта Unity вводи только в GitHub Secrets, не отправляй их в чат). Инструкция GameCI: https://game.ci/docs/github/activation/. После успешной сборки APK появится в Artifacts и в GitHub Release.
 
 Локально:
 1. Клонировать с `--recurse-submodules`.
 2. Выполнить `python ci/prepare_android.py`.
 3. Открыть `SanAndreasUnity` в Unity 2020.3.26f1.
-4. В Unity выбрать меню **BOUNTY RP → Build Android APK**.
+4. В Unity выбрать меню **Gta67 → Build Android APK**.
 
 ## Важно
 
