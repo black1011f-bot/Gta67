@@ -1,3 +1,3 @@
-[submodule "SanAndreasUnity"]
-	path = SanAndreasUnity
-	url = https://github.com/in0finite/SanAndreasUnity.git
+[submodule "GtaSaPS2Recompiled"]
+	path = GtaSaPS2Recompiled
+	url = https://github.com/batinium/gta-sa-ps2-recompiled.git

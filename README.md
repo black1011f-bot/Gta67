@@ -1,46 +1,57 @@
-# Gta67 — Android project
+# GTA67 — мобильная основа GTA San Andreas
 
-Это проект мобильной адаптации SanAndreasUnity для Gta67.
+Репозиторий переведён с Unity/SanAndreasUnity на нативную основу **GTA San Andreas PS2 Recompiled**. Исходник закреплён на upstream-коммите c5feb1e45e8a57424584cf29553b0d9cbbc7e735; обновление upstream выполняется отдельно, чтобы изменения GTA67 не терялись.
 
-## Исходная основа
+## Настройки для телефона
 
-Игровой Unity-проект подключён как Git submodule:
-- Upstream: https://github.com/in0finite/SanAndreasUnity
-- Branch snapshot: dev
-- Unity Editor: 2020.3.26f1
-- License: MIT (оригинальный LICENSE находится внутри папки SanAndreasUnity)
+- **Dark Glass:** фон #050505, карточки #141414, вложенные панели #292929, границы #BDBDBD с прозрачностью, белый основной текст и серый вторичный.
+- **Кнопки:** белая основная кнопка с тёмным текстом.
+- **Шрифт:** Baloo 2 для латиницы и Noto Sans для кириллицы. Шрифты объединяются при подготовке сборки, чтобы русский текст не отображался квадратами.
+- **Сенсорный HUD:** монохромные кнопки, стиль Minimal без неонового свечения, полупрозрачность, настройка положения и размеров через редактор управления.
+- **Профиль Galaxy A16 / Mali-G57:** низкий профиль — 30 FPS, исходное разрешение PS2 (1x), VSync, MSAA и анизотропная фильтрация выключены, дистанция деталей и плотность улиц снижены. Это стартовые настройки для более прохладной работы, а не гарантия конкретного FPS.
+- **Дополнительный HUD-мод:** компактная стеклянная карточка спидометра BOUNTY в машине.
 
-Исходный проект уже содержит Android touch controls и UI scaling для мобильных экранов. В этом репозитории добавлены мобильные настройки Gta67 и сборочный сценарий Android.
+## Сборка Android APK
 
-## Получение проекта
+1. Клонировать репозиторий вместе с подмодулями:
 
-Клонировать репозиторий с подмодулями:
+   git clone --recurse-submodules https://github.com/black1011f-bot/Gta67.git
 
-```bash
-git clone --recurse-submodules https://github.com/black1011f-bot/Gta67.git
-```
+2. Установить Python 3.10+ и fonttools:
 
-Открыть папку `SanAndreasUnity` в Unity Hub с редактором **2020.3.26f1** и Android Build Support (SDK/NDK + OpenJDK).
+   python -m pip install fonttools
 
-## Android build
+3. Подготовить кастомизацию:
 
-В GitHub Actions запустить workflow **Build Gta67 Android APK**. Для сборки требуется Unity Personal/Pro license. В настройках репозитория открой **Settings → Secrets and variables → Actions** и добавь секреты `UNITY_LICENSE`, `UNITY_EMAIL` и `UNITY_PASSWORD` (данные аккаунта Unity вводи только в GitHub Secrets, не отправляй их в чат). Инструкция GameCI: https://game.ci/docs/github/activation/. После успешной сборки APK появится в Artifacts и в GitHub Release.
+   python ci/prepare_gta67.py
 
-Локально:
-1. Клонировать с `--recurse-submodules`.
-2. Выполнить `python ci/prepare_android.py`.
-3. Открыть `SanAndreasUnity` в Unity 2020.3.26f1.
-4. В Unity выбрать меню **Gta67 → Build Android APK**.
+4. Перейти в исходник и установить Android SDK/NDK:
 
-## Важно
+   cd GtaSaPS2Recompiled
+   python tools/android.py setup --accept-licenses
 
-- Это **игровой клиент/движок**, а не комплект оригинальных данных GTA: San Andreas.
-- Оригинальные игровые файлы не входят в репозиторий и APK. Для запуска нужно самостоятельно использовать законно полученную копию GTA:SA и следовать инструкции upstream.
-- Первая Android-сборка считается тестовой. Установка и производительность на Android 16 должны быть проверены на реальном устройстве.
-- Мобильная версия ориентируется на горизонтальный экран, ARM64 и профиль производительности для среднего Android-устройства.
+5. Собрать APK:
 
-## Структура
+   python tools/android.py build --opt quick
 
-- `SanAndreasUnity/` — upstream Unity project (submodule).
-- `ci/prepare_android.py` — применение Gta67 Android settings перед сборкой.
-- `.github/workflows/android.yml` — облачная сборка APK и публикация в GitHub Release.
+Готовый debug APK: GtaSaPS2Recompiled/build/android/out/GTASARecompiled-debug.apk.
+
+Тот же сценарий запускается вручную через GitHub Actions → **Build GTA67 Android APK**. Unity Editor и Unity License для этого проекта не нужны.
+
+## Установка HUD-мода
+
+Папка мода находится в mods/BOUNTY_DARK_GLASS_HUD. В приложении открой **Mods → Install files/folder** и выбери эту папку. Спидометр отображается только в автомобиле; в настройках мода можно включить/выключить карточку, изменить размер и прозрачность.
+
+## Ограничения
+
+- APK содержит движок и приложение, но **не содержит игру**. Для игрового пакета нужна собственная законно полученная копия GTA San Andreas для PS2, USA v1.03 (SLUS_209.46). Личный игровой пак нельзя публиковать или передавать другим.
+- Движок требует **Vulkan 1.3**. Наличие Vulkan само по себе не подтверждает именно версию 1.3 на прошивке телефона. На Galaxy A16 SM-A165F с Mali-G57 совместимость и скорость нужно проверить реальным запуском; разработчики upstream отдельно предупреждают о низкой производительности Mali-G57.
+- Сейчас это мобильная основа GTA San Andreas, а не готовая MMO RP-игра Black Russia. Сервер, авторизация, экономика, работы, фракции, дома, инвентарь и полноценная RP-сетевая синхронизация — отдельная разработка.
+- Upstream распространяется под **GPL-3.0**. При распространении изменённой версии нужно выполнять требования GPL, включая предоставление соответствующего исходного кода.
+
+## Ссылки
+
+- Исходная основа: https://github.com/batinium/gta-sa-ps2-recompiled
+- Android guide: https://github.com/batinium/gta-sa-ps2-recompiled/blob/main/docs/ANDROID.md
+- Управление и редактор сенсорных кнопок: https://github.com/batinium/gta-sa-ps2-recompiled/blob/main/docs/CONTROLS.md
+- Лицензии кастомного шрифта: GTA67_FONT_NOTICES.md
