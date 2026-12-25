@@ -10,7 +10,7 @@
 - Unity Editor: 2020.3.26f1
 - License: MIT (оригинальный LICENSE находится внутри папки SanAndreasUnity)
 
-Исходный проект уже содержит Android touch controls и UI scaling для мобильных экранов. В этом репозитории добавлены настройки BOUNTY RP и сборочный сценарий Android.
+Исходный проект уже содержит Android touch controls и UI scaling для мобильных экранов. В этом репозитории добавлены мобильные настройки Gta67 и сборочный сценарий Android.
 
 ## Получение проекта
 
@@ -42,5 +42,5 @@ git clone --recurse-submodules https://github.com/black1011f-bot/Gta67.git
 ## Структура
 
 - `SanAndreasUnity/` — upstream Unity project (submodule).
-- `ci/prepare_android.py` — применение BOUNTY RP Android settings перед сборкой.
+- `ci/prepare_android.py` — применение Gta67 Android settings перед сборкой.
 - `.github/workflows/android.yml` — облачная сборка APK и публикация в GitHub Release.
