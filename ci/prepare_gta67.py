@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 import tempfile
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -171,12 +173,48 @@ def patch_upstream() -> None:
         '// The UI font embedded in the Android build: GTA67 Rounded UI (Baloo 2 Latin with Noto Sans Cyrillic fallback).\n// Desktop builds use system fonts. The bytes are produced by ci/prepare_gta67.py before the Android build.')
 
 def download(url: str, destination: Path) -> None:
-    request = urllib.request.Request(url, headers={"User-Agent": "GTA67-build/1.0"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        data = response.read()
-    if not data:
-        raise RuntimeError(f"Empty download: {url}")
-    destination.write_bytes(data)
+    """Download a pinned build input, retrying transient CDN/network failures."""
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "GTA67-build/1.0",
+            "Accept": "application/octet-stream",
+        },
+    )
+    retryable_statuses = {408, 425, 429, 500, 502, 503, 504}
+    last_error: Exception | None = None
+
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(request, timeout=90) as response:
+                data = response.read()
+            if not data:
+                raise RuntimeError(f"Empty download: {url}")
+            if destination.suffix.lower() == ".ttf" and not (
+                data.startswith(b"\\x00\\x01\\x00\\x00")
+                or data.startswith(b"OTTO")
+                or data.startswith(b"ttcf")
+            ):
+                raise RuntimeError(f"Downloaded file is not a TrueType/OpenType font: {url}")
+            destination.write_bytes(data)
+            return
+        except urllib.error.HTTPError as error:
+            if error.code not in retryable_statuses:
+                raise
+            last_error = error
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as error:
+            last_error = error
+
+        if attempt < 5:
+            delay = min(2 ** attempt * 2, 30)
+            print(
+                f"Temporary download error for {url}: {last_error}; "
+                f"retrying in {delay}s ({attempt + 2}/6)",
+                flush=True,
+            )
+            time.sleep(delay)
+
+    raise RuntimeError(f"Could not download {url} after 6 attempts: {last_error}") from last_error
 
 def make_subset(font, unicodes: set[int], destination: Path) -> None:
     from fontTools.subset import Options, Subsetter
@@ -199,8 +237,6 @@ def build_merged_font() -> None:
     urls = {
         "baloo": f"{FONT_BASE}/baloo2/Baloo2%5Bwght%5D.ttf",
         "noto": f"{FONT_BASE}/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf",
-        "baloo_license": f"{FONT_BASE}/baloo2/OFL.txt",
-        "noto_license": f"{FONT_BASE}/notosans/OFL.txt",
     }
 
     with tempfile.TemporaryDirectory(prefix="gta67-font-") as tmp:
@@ -242,8 +278,10 @@ def build_merged_font() -> None:
 
     assets = GAME / "android/app/src/main/assets/third_party"
     assets.mkdir(parents=True, exist_ok=True)
-    download(urls["baloo_license"], assets / "Baloo2-OFL.txt")
-    download(urls["noto_license"], assets / "NotoSans-OFL.txt")
+    # Keep legal notices in the repository: the build must not make extra network
+    # requests for license text after the font files have already been fetched.
+    write(assets / "Baloo2-OFL.txt", require_file(ROOT / "ci/licenses/Baloo2-OFL.txt"))
+    write(assets / "NotoSans-OFL.txt", require_file(ROOT / "ci/licenses/NotoSans-OFL.txt"))
 
 def main() -> None:
     if not GAME.is_dir():
