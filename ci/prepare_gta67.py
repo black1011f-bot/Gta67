@@ -57,7 +57,7 @@ def set_value_in_block(path: Path, marker: str, key: str, value: int) -> None:
     if end < 0:
         raise RuntimeError(f"Cannot find end of {marker} in {path}")
     block = text[start:end]
-    pattern = rf'(\{{"{re.escape(key)}",\s*)\d+(\}})'
+    pattern = rf'(\{{"{re.escape(key)}",\s*)\d+(\}},?)'
     updated, count = re.subn(pattern, rf"\g<1>{value}\2", block, count=1)
     if count != 1:
         raise RuntimeError(f"Expected one {key} in {marker}, got {count}")
