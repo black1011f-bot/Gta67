@@ -191,7 +191,7 @@ def download(url: str, destination: Path) -> None:
             if not data:
                 raise RuntimeError(f"Empty download: {url}")
             if destination.suffix.lower() == ".ttf" and not (
-                data.startswith(b"\\x00\\x01\\x00\\x00")
+                data.startswith(b"\x00\x01\x00\x00")
                 or data.startswith(b"OTTO")
                 or data.startswith(b"ttcf")
             ):
