@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "SanAndreasUnity"
 SETTINGS = PROJECT / "ProjectSettings" / "ProjectSettings.asset"
 GAME_MANAGER = PROJECT / "Assets" / "Scripts" / "Behaviours" / "GameManager.cs"
+GAME_MANAGER_PREFAB = PROJECT / "Assets" / "Prefabs" / "GameManager.prefab"
 
 def replace_once(path: Path, pattern: str, replacement: str, label: str) -> None:
     if not path.is_file():
@@ -27,10 +28,12 @@ replace_once(SETTINGS, r"^    Android: com\.SAUnity\.SAUnity$", "    Android: co
 replace_once(SETTINGS, r"^  AndroidMinSdkVersion: 19$", "  AndroidMinSdkVersion: 23", "minimum Android version")
 replace_once(SETTINGS, r"^  AndroidTargetArchitectures: 1$", "  AndroidTargetArchitectures: 2", "ARM64 architecture")
 
-# The upstream mobile frame-rate cap is 25 FPS. Target 60 FPS and a moderate
-# 30 Hz physics rate; these are settings, not a guarantee of 60 FPS on-device.
+# Raise the source defaults and the serialized GameManager prefab values.
+# This is a target configuration, not a guarantee of 60 FPS on-device.
 replace_once(GAME_MANAGER, r"m_defaultMaxFpsOnMobile = 25;", "m_defaultMaxFpsOnMobile = 60;", "mobile frame-rate cap")
-replace_once(GAME_MANAGER, r"m_defaultPhysicsUpdateRateOnMobile = 20;", "m_defaultPhysicsUpdateRateOnMobile = 30;", "mobile physics rate")
+replace_once(GAME_MANAGER, r"m_defaultPhysicsUpdateRateOnMobile = 20;", "m_defaultPhysicsUpdateRateOnMobile = 30;", "mobile physics source default")
+replace_once(GAME_MANAGER_PREFAB, r"^  m_defaultMaxFpsOnMobile: 30$", "  m_defaultMaxFpsOnMobile: 60", "serialized mobile frame-rate cap")
+replace_once(GAME_MANAGER_PREFAB, r"^  m_defaultPhysicsUpdateRateOnMobile: 60$", "  m_defaultPhysicsUpdateRateOnMobile: 30", "serialized mobile physics rate")
 
 assets = PROJECT / "Assets" / "Gta67"
 editor = PROJECT / "Assets" / "Editor"
