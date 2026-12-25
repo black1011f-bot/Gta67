@@ -34,6 +34,8 @@ jobs:
         with:
           projectPath: SanAndreasUnity
           targetPlatform: Android
+          unityVersion: 2020.3.26f1
+          versioning: None
           buildMethod: Gta67.Editor.AndroidBuilder.Build
 
       - name: Keep APK as workflow artifact
